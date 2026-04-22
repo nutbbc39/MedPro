@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { useDrugs } from '../hooks/useDrugs'
-import { useDepartments } from '../hooks/useDepartments'
 import { useGuidelines } from '../hooks/useGuidelines'
+import { useFdaRecalls } from '../hooks/useFdaRecalls'
 import { useAuth } from '../hooks/useAuth'
 import { useProfile } from '../hooks/useProfile'
 
@@ -24,9 +24,9 @@ export function Dashboard() {
   const navigate = useNavigate()
   const { user, signOut } = useAuth()
   const { data: profile } = useProfile(user?.id)
-  const { data: departments = [] } = useDepartments()
   const { data: drugs = [] } = useDrugs({})
   const { data: guidelines = [] } = useGuidelines()
+  const { data: recalls = [], isLoading: recallsLoading, isError: recallsError } = useFdaRecalls()
 
   const initials = (profile?.name || user?.email || 'U').charAt(0).toUpperCase()
   const displayName = profile?.name || user?.email?.split('@')[0] || 'User'
@@ -210,106 +210,94 @@ export function Dashboard() {
           </div>
         </div>
 
-        {/* Hospital Departments */}
-        <div style={{ marginBottom: 28 }}>
-          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 14 }}>
-            <div>
-              <div style={{ fontSize: 17, fontWeight: 700, color: 'var(--on-surface)', marginBottom: 3 }}>Hospital Departments</div>
-              <div className="t-body-sm" style={{ color: 'var(--on-surface-variant)' }}>Direct access to clinical drug libraries and protocols.</div>
-            </div>
-            <button onClick={() => navigate('/hospitals')} style={{
-              background: 'transparent', border: 'none', cursor: 'pointer', fontFamily: 'inherit',
-              fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase',
-              color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0, marginTop: 2,
-            }}>
-              VIEW ALL UNITS <Icon name="chevron-right" size={13} color="var(--primary)" />
-            </button>
-          </div>
-
-          <div style={{ display: 'flex', gap: 14, overflowX: 'auto', paddingBottom: 4, msOverflowStyle: 'none' } as React.CSSProperties}>
-            {departments.length === 0 ? (
-              <div style={{ color: 'var(--on-surface-variant)', fontSize: 13, padding: '20px 0' }}>ยังไม่มีแผนก — เพิ่มได้ที่ Admin</div>
-            ) : departments.map(dept => (
-              <button
-                key={dept.id}
-                onClick={() => navigate(`/catalog?dept=${dept.id}`)}
-                style={{
-                  minWidth: 172, padding: '20px 18px',
-                  background: 'var(--surface-container-lowest)',
-                  border: '1px solid var(--surface-container-high)',
-                  borderRadius: 14, cursor: 'pointer', flexShrink: 0,
-                  textAlign: 'left', fontFamily: 'inherit',
-                  display: 'flex', flexDirection: 'column', gap: 12,
-                  boxShadow: 'var(--shadow-ambient)',
-                  transition: 'box-shadow 0.18s, transform 0.18s',
-                }}
-                onMouseEnter={e => { (e.currentTarget as HTMLElement).style.boxShadow = 'var(--shadow-float)'; (e.currentTarget as HTMLElement).style.transform = 'translateY(-2px)' }}
-                onMouseLeave={e => { (e.currentTarget as HTMLElement).style.boxShadow = 'var(--shadow-ambient)'; (e.currentTarget as HTMLElement).style.transform = 'translateY(0)' }}
-              >
-                <div style={{
-                  width: 46, height: 46, borderRadius: 12,
-                  background: dept.accent || 'var(--primary)',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                }}>
-                  <Icon name={dept.icon as any} size={22} color="#fff" />
-                </div>
-                <div>
-                  <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--on-surface)', lineHeight: 1.2, marginBottom: 4 }}>{dept.code}</div>
-                  <div className="t-label-sm" style={{ color: 'var(--on-surface-variant)', lineHeight: 1.45 }}>{dept.name}</div>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 'auto' }}>
-                  <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.06em', color: 'var(--primary)', textTransform: 'uppercase' }}>
-                    {dept.drug_count ?? 0} DRUGS
-                  </span>
-                  <Icon name="arrow-right" size={12} color="var(--primary)" />
-                </div>
-              </button>
-            ))}
-          </div>
-        </div>
-
         {/* Bottom 2 columns */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 24, alignItems: 'start' }}>
 
-          {/* Recent Updates */}
+          {/* Recent Updates — FDA Drug Recalls */}
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
-              <Icon name="refresh" size={16} color="var(--primary)" />
-              <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--on-surface)' }}>Recent Updates</div>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Icon name="refresh" size={16} color="var(--primary)" />
+                <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--on-surface)' }}>Recent Updates</div>
+              </div>
+              <span style={{
+                fontSize: 9, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase',
+                background: 'rgba(0,52,111,0.08)', color: 'var(--primary)',
+                padding: '3px 9px', borderRadius: 4,
+              }}>FDA LIVE</span>
             </div>
 
-            {guidelines.length === 0 ? (
-              <div style={{ color: 'var(--on-surface-variant)', fontSize: 13 }}>ยังไม่มี guidelines</div>
-            ) : guidelines.slice(0, 4).map((g, i) => {
-              const dt = g.created_at ? new Date(g.created_at) : new Date(Date.now() - i * 3 * 86_400_000)
+            {recallsLoading && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                {[1, 2, 3].map(n => (
+                  <div key={n} style={{ display: 'flex', gap: 16, padding: '16px 0', borderBottom: '1px solid var(--surface-container-high)' }}>
+                    <div style={{ width: 38, flexShrink: 0 }}>
+                      <div style={{ height: 10, background: 'var(--surface-container-high)', borderRadius: 4, marginBottom: 6 }} />
+                      <div style={{ height: 24, background: 'var(--surface-container-high)', borderRadius: 4 }} />
+                    </div>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ height: 14, background: 'var(--surface-container-high)', borderRadius: 4, marginBottom: 8 }} />
+                      <div style={{ height: 11, background: 'var(--surface-container-high)', borderRadius: 4, width: '70%' }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {recallsError && (
+              <div style={{ padding: '16px', background: 'var(--surface-container-low)', borderRadius: 10, color: 'var(--on-surface-variant)', fontSize: 13 }}>
+                ไม่สามารถโหลดข้อมูล FDA ได้ — กรุณาตรวจสอบการเชื่อมต่อ
+              </div>
+            )}
+
+            {!recallsLoading && !recallsError && recalls.map((recall, i) => {
+              const classBadge = recall.classification === 'Class I'
+                ? { bg: '#fef2f2', color: '#991b1b', label: 'CLASS I' }
+                : recall.classification === 'Class II'
+                  ? { bg: '#fef3c7', color: '#92400e', label: 'CLASS II' }
+                  : { bg: '#dcfce7', color: '#15803d', label: 'CLASS III' }
+
               return (
-                <div key={g.id} style={{
+                <div key={recall.id} style={{
                   display: 'flex', gap: 16, padding: '16px 0',
-                  borderBottom: i < Math.min(guidelines.length, 4) - 1 ? '1px solid var(--surface-container-high)' : 'none',
+                  borderBottom: i < recalls.length - 1 ? '1px solid var(--surface-container-high)' : 'none',
                 }}>
                   <div style={{ textAlign: 'center', flexShrink: 0, width: 38 }}>
                     <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.06em', color: 'var(--primary)', textTransform: 'uppercase' }}>
-                      {MONTHS[dt.getMonth()]}
+                      {MONTHS[recall.date.getMonth()]}
                     </div>
-                    <div style={{ fontSize: 24, fontWeight: 700, color: 'var(--on-surface)', lineHeight: 1 }}>{dt.getDate()}</div>
+                    <div style={{ fontSize: 24, fontWeight: 700, color: 'var(--on-surface)', lineHeight: 1 }}>
+                      {recall.date.getDate()}
+                    </div>
                   </div>
 
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, marginBottom: 6, flexWrap: 'wrap' }}>
-                      <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--on-surface)', flex: 1, minWidth: 0 }}>{g.title}</div>
+                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, marginBottom: 5, flexWrap: 'wrap' }}>
+                      <div style={{
+                        fontWeight: 600, fontSize: 13, color: 'var(--on-surface)',
+                        flex: 1, minWidth: 0,
+                        overflow: 'hidden', display: '-webkit-box',
+                        WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
+                      } as React.CSSProperties}>
+                        {recall.productName}
+                      </div>
                       <span style={{
                         fontSize: 9, fontWeight: 700, letterSpacing: '0.06em',
-                        background: '#dcfce7', color: '#15803d',
+                        background: classBadge.bg, color: classBadge.color,
                         padding: '3px 8px', borderRadius: 4, flexShrink: 0,
-                      }}>VERIFIED</span>
+                      }}>{classBadge.label}</span>
                     </div>
-                    <div className="t-body-sm" style={{ color: 'var(--on-surface-variant)', lineHeight: 1.5, marginBottom: 8 }}>
-                      {g.org ? `${g.org}${g.year ? ` · ${g.year}` : ''}` : 'Clinical guideline reference'}
+                    <div style={{
+                      fontSize: 12, color: 'var(--on-surface-variant)', lineHeight: 1.5, marginBottom: 7,
+                      overflow: 'hidden', display: '-webkit-box',
+                      WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
+                    } as React.CSSProperties}>
+                      {recall.reason}
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <Icon name="book" size={12} color="var(--primary)" />
-                      <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--primary)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                        GUIDELINE
+                      <Icon name="building" size={11} color="var(--on-surface-variant)" />
+                      <span style={{ fontSize: 10, color: 'var(--on-surface-variant)', fontWeight: 500 }}>
+                        {recall.firm}
                       </span>
                     </div>
                   </div>
