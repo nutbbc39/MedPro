@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Icon } from '../../components/Icon'
+import { ImageUpload } from '../../components/ImageUpload'
 import { useHospitals, useCreateHospital, useUpdateHospital, useDeleteHospital } from '../../hooks/useHospitals'
 import type { Hospital } from '../../types'
 
@@ -26,6 +27,10 @@ function HospitalForm({ hospital, onSave, onCancel }: {
     borderRadius: 'var(--r-md)', padding: '10px 12px', fontSize: 14, fontFamily: 'inherit',
     color: 'var(--on-surface)',
   }
+  const labelStyle: React.CSSProperties = {
+    fontSize: 12, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase',
+    color: 'var(--on-surface-variant)', display: 'block', marginBottom: 6,
+  }
 
   return (
     <div style={{ padding: '28px 32px', background: 'var(--surface-container-lowest)', borderRadius: 'var(--r-xl)', boxShadow: 'var(--shadow-float)' }}>
@@ -35,14 +40,22 @@ function HospitalForm({ hospital, onSave, onCancel }: {
         {[
           { label: 'ชื่อโรงพยาบาล *', key: 'name' },
           { label: 'City / Affiliation', key: 'sub' },
-          { label: 'Image URL', key: 'img' },
         ].map(({ label, key }) => (
           <div key={key}>
-            <label style={{ fontSize: 12, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--on-surface-variant)', display: 'block', marginBottom: 6 }}>{label}</label>
+            <label style={labelStyle}>{label}</label>
             <input value={(form as any)[key] || ''} onChange={f(key)} style={inputStyle} />
           </div>
         ))}
 
+        <div style={{ gridColumn: '1 / -1' }}>
+          <ImageUpload
+            label="Hospital Image"
+            value={form.img || ''}
+            onChange={url => setForm(prev => ({ ...prev, img: url }))}
+            bucket="medpro"
+            folder="hospitals"
+          />
+        </div>
       </div>
 
       <div style={{ display: 'flex', gap: 12, marginTop: 24, justifyContent: 'flex-end' }}>
@@ -112,7 +125,11 @@ export function HospitalAdmin() {
               background: i % 2 === 0 ? 'var(--surface-container-lowest)' : 'transparent',
               borderRadius: 'var(--r-md)',
             }}>
-              <div style={{ width: 36, height: 36, borderRadius: 8, background: h.color || 'var(--primary)', flexShrink: 0 }} />
+              {h.img ? (
+                <img src={h.img} alt={h.name} style={{ width: 36, height: 36, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }} />
+              ) : (
+                <div style={{ width: 36, height: 36, borderRadius: 8, background: h.color || 'var(--primary)', flexShrink: 0 }} />
+              )}
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontWeight: 600, fontSize: 14 }}>{h.name}</div>
                 <div className="t-label-sm" style={{ color: 'var(--on-surface-variant)' }}>{h.sub} · {h.id}</div>

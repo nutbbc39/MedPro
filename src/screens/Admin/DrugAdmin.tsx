@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Icon } from '../../components/Icon'
+import { ImageUpload } from '../../components/ImageUpload'
 import { useDrugs, useCreateDrug, useUpdateDrug, useDeleteDrug } from '../../hooks/useDrugs'
 import { useDepartments } from '../../hooks/useDepartments'
 import { useHospitals } from '../../hooks/useHospitals'
@@ -127,7 +128,6 @@ function DrugForm({ drug, onSave, onCancel }: {
           { label: 'Drug class *', key: 'class' },
           { label: 'Strength', key: 'strength' },
           { label: 'Guideline reference', key: 'guideline' },
-          { label: 'Image URL', key: 'img' },
           { label: 'Half-life', key: 'half_life' },
           { label: 'Onset', key: 'onset' },
           { label: 'Excretion', key: 'excretion' },
@@ -138,6 +138,16 @@ function DrugForm({ drug, onSave, onCancel }: {
             <input value={(form as any)[key] || ''} onChange={f(key)} style={inputStyle} />
           </div>
         ))}
+
+        <div style={{ gridColumn: '1 / -1' }}>
+          <ImageUpload
+            label="Drug Image"
+            value={form.img || ''}
+            onChange={url => setForm(prev => ({ ...prev, img: url }))}
+            bucket="medpro"
+            folder="drugs"
+          />
+        </div>
 
         <div>
           <label style={labelStyle}>Hospital (กรองแผนก)</label>
