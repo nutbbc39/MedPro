@@ -13,7 +13,8 @@ const EMPTY_DRUG: Omit<Drug, 'created_at' | 'updated_at' | 'department'> = {
   trade: '',
   class: '',
   indication: '',
-  dept_id: 'cv',
+  dept_id: '',
+  dept_ids: [],
   strength: '',
   color: '#00346f',
   status: 'new',
@@ -75,8 +76,11 @@ function DrugForm({ drug, onSave, onCancel }: {
   onSave: (d: any) => void
   onCancel: () => void
 }) {
-  const [form, setForm] = useState({ ...EMPTY_DRUG, ...drug })
-  const [selectedHospital, setSelectedHospital] = useState('')
+  const [form, setForm] = useState({
+    ...EMPTY_DRUG,
+    ...drug,
+    dept_ids: drug.dept_ids?.length ? drug.dept_ids : (drug.dept_id ? [drug.dept_id] : []),
+  })
   const [dosageRaw, setDosageRaw] = useState(() => {
     const rows = drug.dosage_rows
     return rows?.map(r => `${r.indication}|${r.startDose}|${r.titration}|${r.maxDose}`).join('\n') || ''
@@ -88,9 +92,6 @@ function DrugForm({ drug, onSave, onCancel }: {
 
   const { data: hospitals = [] } = useHospitals()
   const { data: allDepartments = [] } = useDepartments()
-  const departments = selectedHospital
-    ? allDepartments.filter((d) => d.hospital_id === selectedHospital)
-    : allDepartments
 
   const f = (field: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
     setForm((prev) => ({ ...prev, [field]: e.target.value }))
@@ -111,7 +112,8 @@ function DrugForm({ drug, onSave, onCancel }: {
   const handleSave = () => {
     const dosage_rows = parseDosageRows(dosageRaw)
     const brands = parseBrands(brandsRaw)
-    onSave({ ...form, dosage_rows, brands })
+    const dept_id = (form.dept_ids || [])[0] || form.dept_id || ''
+    onSave({ ...form, dosage_rows, brands, dept_id })
   }
 
   return (
@@ -149,19 +151,63 @@ function DrugForm({ drug, onSave, onCancel }: {
           />
         </div>
 
-        <div>
-          <label style={labelStyle}>Hospital (กรองแผนก)</label>
-          <select value={selectedHospital} onChange={(e) => setSelectedHospital(e.target.value)} style={{ ...inputStyle, cursor: 'pointer' }}>
-            <option value="">— ทุกโรงพยาบาล —</option>
-            {hospitals.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
-          </select>
-        </div>
-        <div>
-          <label style={labelStyle}>Department *</label>
-          <select value={form.dept_id} onChange={f('dept_id')} style={{ ...inputStyle, cursor: 'pointer' }}>
-            <option value="">— เลือก Department —</option>
-            {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-          </select>
+        {/* Multi-select Departments */}
+        <div style={{ gridColumn: '1 / -1' }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 6 }}>
+            <label style={labelStyle}>Departments</label>
+            <span style={{ fontSize: 11, color: 'var(--on-surface-variant)', fontWeight: 400 }}>เลือกได้หลายแผนก / หลายโรงพยาบาล</span>
+          </div>
+          <div style={{
+            border: '1px solid var(--surface-container-high)', borderRadius: 'var(--r-md)',
+            maxHeight: 260, overflowY: 'auto', background: 'var(--surface-container-high)',
+          }}>
+            {hospitals.map(hospital => {
+              const depts = allDepartments.filter(d => d.hospital_id === hospital.id)
+              if (depts.length === 0) return null
+              return (
+                <div key={hospital.id} style={{ padding: '10px 14px 8px' }}>
+                  <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--primary)', marginBottom: 6 }}>
+                    {hospital.name}
+                  </div>
+                  {depts.map(dept => {
+                    const checked = (form.dept_ids || []).includes(dept.id)
+                    return (
+                      <label key={dept.id} style={{
+                        display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer',
+                        padding: '7px 8px', borderRadius: 8, marginBottom: 2,
+                        background: checked ? 'rgba(0,52,111,0.08)' : 'transparent',
+                        transition: 'background 0.12s',
+                      }}>
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) => {
+                            const cur = form.dept_ids || []
+                            const next = e.target.checked ? [...cur, dept.id] : cur.filter(id => id !== dept.id)
+                            setForm(prev => ({ ...prev, dept_ids: next }))
+                          }}
+                          style={{ width: 15, height: 15, accentColor: 'var(--primary)', cursor: 'pointer', flexShrink: 0 }}
+                        />
+                        <div style={{ width: 24, height: 24, borderRadius: 6, background: dept.accent || 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                          <Icon name={dept.icon as any} size={13} color="#fff" />
+                        </div>
+                        <span style={{ fontSize: 13, color: 'var(--on-surface)', fontWeight: checked ? 600 : 400, flex: 1 }}>{dept.name}</span>
+                        <span style={{ fontSize: 11, color: 'var(--on-surface-variant)' }}>{dept.code}</span>
+                      </label>
+                    )
+                  })}
+                </div>
+              )
+            })}
+            {allDepartments.length === 0 && (
+              <div style={{ padding: '16px 14px', color: 'var(--on-surface-variant)', fontSize: 13 }}>ยังไม่มีแผนก — เพิ่มได้ที่ Admin → Departments</div>
+            )}
+          </div>
+          {(form.dept_ids || []).length > 0 && (
+            <div style={{ fontSize: 11, color: 'var(--primary)', marginTop: 6, fontWeight: 600 }}>
+              เลือกแล้ว {(form.dept_ids || []).length} แผนก
+            </div>
+          )}
         </div>
 
         <div>

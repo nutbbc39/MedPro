@@ -12,7 +12,16 @@ function DrugRow({ drug, alt, onOpen }: { drug: Drug; alt: boolean; onOpen: () =
       border: 'none', cursor: 'pointer', fontFamily: 'inherit', color: 'var(--on-surface)',
       borderRadius: 'var(--r-md)', transition: 'background 0.14s', width: '100%', textAlign: 'left',
     }}>
-      <div style={{ width: 40, height: 40, borderRadius: 10, background: drug.color || 'var(--primary)', opacity: 0.85, flexShrink: 0 }} />
+      {drug.img ? (
+        <img src={drug.img} alt={drug.generic} style={{ width: 40, height: 40, borderRadius: 10, objectFit: 'cover', flexShrink: 0 }} />
+      ) : (
+        <div style={{ width: 40, height: 40, borderRadius: 10, background: `${drug.color || '#00346f'}18`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke={drug.color || '#00346f'} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="2" y="9" width="20" height="6" rx="3"/>
+            <line x1="12" y1="9" x2="12" y2="15"/>
+          </svg>
+        </div>
+      )}
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontWeight: 600, fontSize: 15, letterSpacing: '-0.01em' }}>{drug.generic}</div>
         <div className="t-label-sm" style={{ color: 'var(--on-surface-variant)' }}>{drug.trade} · {drug.class}</div>

@@ -74,20 +74,20 @@ export function HospitalSelect() {
                 ;(e.currentTarget as HTMLElement).style.transform = 'translateY(0)'
               }}
             >
-              <div style={{
-                height: 120,
-                background: `linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(0,0,0,0.2) 100%), ${h.img ? `url(${h.img}) center/cover,` : ''} ${h.color || 'var(--primary)'}`,
-                position: 'relative',
-              }}>
+              <div style={{ height: 120, background: h.color || 'var(--primary)', position: 'relative', overflow: 'hidden' }}>
+                {h.img && (
+                  <img src={h.img} alt={h.name} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+                )}
+                <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(0,0,0,0.28) 100%)' }} />
                 <div style={{
                   position: 'absolute', top: 10, left: 12,
                   background: 'rgba(255,255,255,0.92)', color: h.color || 'var(--primary)',
                   fontWeight: 700, fontSize: 11, letterSpacing: '0.05em',
-                  padding: '4px 8px', borderRadius: 4,
+                  padding: '4px 8px', borderRadius: 4, zIndex: 1,
                 }}>
                   {h.name.split(' ').map((w: string) => w[0]).slice(0, 2).join('')}
                 </div>
-                <div style={{ position: 'absolute', bottom: 10, right: 12, color: '#fff', display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, opacity: 0.9 }}>
+                <div style={{ position: 'absolute', bottom: 10, right: 12, color: '#fff', display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, opacity: 0.9, zIndex: 1 }}>
                   View departments <Icon name="arrow-right" size={13} color="#fff" />
                 </div>
               </div>

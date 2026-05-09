@@ -51,6 +51,7 @@ export interface Drug {
   onset: string
   key_fact: string
   img: string
+  dept_ids?: string[]
   // Extended clinical fields
   mechanism?: string
   efficacy_stat?: string

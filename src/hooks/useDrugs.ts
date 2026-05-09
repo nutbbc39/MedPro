@@ -15,7 +15,7 @@ export function useDrugs(filters: DrugFilters = {}) {
     queryFn: async () => {
       let q = supabase.from('drugs').select('*, department:departments(id, code, name, accent, icon)')
 
-      if (filters.deptId) q = q.eq('dept_id', filters.deptId)
+      if (filters.deptId) q = q.or(`dept_ids.cs.{${filters.deptId}},dept_id.eq.${filters.deptId}`)
       if (filters.status) q = q.eq('status', filters.status)
       if (filters.search) {
         const s = filters.search.toLowerCase()
